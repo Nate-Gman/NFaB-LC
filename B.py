@@ -1329,6 +1329,7 @@ class CustomerPortalApp:
         self.tracking_tab = ttk.Frame(self.nb); self.nb.add(self.tracking_tab, text="Gift Tracking")
         self.receipt_status_tab = ttk.Frame(self.nb); self.nb.add(self.receipt_status_tab, text="Receipt Status")
         self.trust_fund_tab = ttk.Frame(self.nb); self.nb.add(self.trust_fund_tab, text="My Trust Fund Chance")
+        self.unclaimed_tab = ttk.Frame(self.nb); self.nb.add(self.unclaimed_tab, text="Unclaimed Payouts")
         self.support_tab = ttk.Frame(self.nb); self.nb.add(self.support_tab, text="Support")
         self.privacy_tab = ttk.Frame(self.nb); self.nb.add(self.privacy_tab, text="Privacy & Consent")
         self.info_tab = ttk.Frame(self.nb); self.nb.add(self.info_tab, text="Info / Definitions")
@@ -1341,6 +1342,7 @@ class CustomerPortalApp:
         self._build_tracking_tab()
         self._build_receipt_status_tab()
         self._build_trust_fund_tab()
+        self._build_unclaimed_payouts_tab()
         self._build_support_tab()
         self._build_privacy_tab()
         self._build_info_tab()
@@ -1399,7 +1401,14 @@ class CustomerPortalApp:
         try:
             while True:
                 fn = self._ui_queue.get_nowait()
-                fn()
+                try:
+                    fn()
+                except Exception:
+                    # A single failing callback must not kill the entire UI
+                    # queue (which would silently break every later background
+                    # refresh — trust fund cards, receipts, orders, etc.).
+                    import traceback
+                    traceback.print_exc()
         except queue.Empty:
             pass
         self.root.after(200, self._poll_queue)
@@ -4701,7 +4710,7 @@ class CustomerPortalApp:
         marquee.pack(fill="x", padx=12, pady=(10, 4))
         tk.Label(marquee, text="TRUST FUND MAX PLUS PRO", bg="#1b0010", fg=palette["gold"],
                  font=("Georgia", 21, "bold")).pack(pady=(8, 0))
-        tk.Label(marquee, text="THE TRUST FUND FLOOR — THREE CHANCE-OF-PURCHASE FUNDING OPTIONS", bg="#1b0010",
+        tk.Label(marquee, text="THE TRUST FUND FLOOR — CHANCE-OF-PURCHASE FUNDING OPTIONS", bg="#1b0010",
                  fg="#ff315d", font=("Georgia", 12, "bold")).pack()
         tk.Label(marquee, text="TRUST FUND • SAVE YOUR RECEIPT NUMBER AND MATCH KEY TO CLAIM PAYOUTS",
                  bg="#1b0010", fg="#00ddff", font=("Segoe UI", 8, "bold")).pack(pady=(2, 8))
@@ -4794,6 +4803,122 @@ class CustomerPortalApp:
                   command=self._open_claim_dialog, bg="#3b0016", fg="#ff9aa9",
                   activebackground="#690027", font=("Segoe UI", 9, "bold")).pack(side="left")
 
+    def _build_unclaimed_payouts_tab(self):
+        """Tab showing all trust fund winners who have NOT yet claimed their
+        payouts (claim_status = 'unclaimed'). These are persons selected in
+        a drawing who have not submitted their receipt number, match key,
+        and direct deposit info — so their payouts are unpaid and waiting.
+        The list is public (emails masked) so anyone can check if they were
+        selected and then claim."""
+        f = self.unclaimed_tab
+        self._section_header(f, "Unclaimed Trust Fund Payouts",
+            "All persons selected to receive a trust fund payout who have NOT yet claimed it.\n\n"
+            "If you see yourself on this list, click 'Claim Your Payout' and enter your receipt "
+            "number and match key from your purchase receipt, along with your direct deposit "
+            "information. Until you claim, your payouts remain unpaid and will not be processed.\n\n"
+            "Emails are masked for privacy. Use the search box to find yourself by ticket number, "
+            "tier, or masked email.")
+
+        # Stats bar
+        self.unclaimed_stats_var = tk.StringVar(value="Loading unclaimed payouts…")
+        ttk.Label(f, textvariable=self.unclaimed_stats_var,
+                  font=("Segoe UI", 10, "bold"), foreground="#c62828").pack(anchor="w", padx=12, pady=(8, 4))
+
+        # Search row
+        search_row = ttk.Frame(f)
+        search_row.pack(fill="x", padx=12, pady=(0, 4))
+        ttk.Label(search_row, text="Search:").pack(side="left")
+        self.unclaimed_search_var = tk.StringVar()
+        search_entry = ttk.Entry(search_row, textvariable=self.unclaimed_search_var, width=40)
+        search_entry.pack(side="left", padx=8)
+        self.unclaimed_search_var.trace_add("write", self._filter_unclaimed_payouts)
+        ttk.Button(search_row, text="Refresh", command=self.refresh_unclaimed_payouts).pack(side="right")
+
+        # Treeview
+        tree_frame = ttk.Frame(f)
+        tree_frame.pack(fill="both", expand=True, padx=12, pady=4)
+        cols = ("tier", "drawing", "ticket", "email", "payout", "months", "total", "drawn_at")
+        heads = {"tier": "Fund", "drawing": "Drawing", "ticket": "Ticket #",
+                 "email": "Email (masked)", "payout": "Monthly Payout",
+                 "months": "Months", "total": "Total Payout", "drawn_at": "Drawn At"}
+        self.unclaimed_tree = self._scrollable_treeview(tree_frame, columns=cols, headings=heads,
+            widths=(90, 70, 80, 190, 110, 60, 110, 160), height=12,
+            pack_kwargs={"fill": "both", "expand": True})
+
+        # Tag colors for unclaimed (red) vs claimed (green)
+        self.unclaimed_tree.tag_configure("unclaimed", foreground="#c62828")
+        self.unclaimed_tree.tag_configure("claimed", foreground="#2e7d32")
+
+        # Action buttons
+        btn_row = ttk.Frame(f)
+        btn_row.pack(fill="x", padx=12, pady=(4, 12))
+        ttk.Button(btn_row, text="Claim Your Payout",
+                   command=self._open_claim_dialog).pack(side="left")
+        ttk.Button(btn_row, text="View All Payees",
+                   command=self._open_payee_list).pack(side="left", padx=8)
+
+        # Important notice
+        notice = tk.Frame(f, bg="#fff3e0", highlightbackground="#ff6f00", highlightthickness=2)
+        notice.pack(fill="x", padx=12, pady=(0, 8))
+        tk.Label(notice, text="UNCLAIMED PAYOUTS ARE NOT PAID",
+                 bg="#fff3e0", fg="#e65100", font=("Segoe UI", 10, "bold")).pack(pady=(6, 2))
+        tk.Label(notice, text=("Payouts cannot be processed until the winner claims them using their "
+                               "receipt number and match key. If you lost your receipt, contact support "
+                               "immediately — without your receipt number and match key, your payout "
+                               "CANNOT be claimed or paid."),
+                 bg="#fff3e0", fg="#bf360c", wraplength=700, justify="left",
+                 font=("Segoe UI", 8)).pack(padx=12, pady=(0, 8))
+
+        # Store all unclaimed payees for filtering
+        self._all_unclaimed_payees = []
+
+    def refresh_unclaimed_payouts(self):
+        """Fetch the payee list from A.py and filter for unclaimed payouts."""
+        server = self.server_var.get().strip()
+        def work():
+            return _api_get(server, "/api/trust-fund/payees")
+        def done(result):
+            if not result.get("ok"):
+                self.unclaimed_stats_var.set(
+                    f"Could not load: {result.get('reason', 'server error')}")
+                return
+            all_payees = result.get("payees", [])
+            self._all_unclaimed_payees = [
+                p for p in all_payees if p.get("claim_status", "unclaimed") == "unclaimed"
+            ]
+            self._filter_unclaimed_payouts()
+        self._run_bg(work, done)
+
+    def _filter_unclaimed_payouts(self, *_):
+        """Populate the unclaimed payouts tree, optionally filtered by search text."""
+        query = self.unclaimed_search_var.get().strip().lower()
+        for row in self.unclaimed_tree.get_children():
+            self.unclaimed_tree.delete(row)
+        for p in self._all_unclaimed_payees:
+            tier = p.get("tier_code", "")
+            drawing = str(p.get("drawing_id", ""))
+            ticket = f"{p.get('ticket_number', 0):07d}" if p.get("ticket_number") else "—"
+            email_masked = p.get("owner_email_masked", "***")
+            payout = f"${p.get('monthly_payout', 0):,.2f}" if p.get("monthly_payout") else "—"
+            months = str(p.get("payout_months", "—"))
+            total_payout = p.get("monthly_payout", 0) * p.get("payout_months", 0)
+            total = f"${total_payout:,.2f}" if total_payout else "—"
+            drawn_at = p.get("fired_at") or p.get("created_at", "")
+            row_values = (tier, drawing, ticket, email_masked, payout, months, total, drawn_at[:19])
+            if query:
+                searchable = " ".join(str(v) for v in row_values).lower()
+                if query not in searchable:
+                    continue
+            self.unclaimed_tree.insert("", "end", tags=("unclaimed",), values=row_values)
+        count = len(self.unclaimed_tree.get_children())
+        total_unclaimed = sum(
+            p.get("monthly_payout", 0) * p.get("payout_months", 0)
+            for p in self._all_unclaimed_payees
+        )
+        self.unclaimed_stats_var.set(
+            f"Unclaimed payouts: {count} · Total unpaid: ${total_unclaimed:,.2f} · "
+            f"These winners have NOT claimed — payouts are on hold until claimed.")
+
     def _update_tf_marquee(self, tiers: list[dict]):
         """Refresh the trust-fund marquee with live 1-1,000,000 ticket counts.
         Only updates the marquee text -- callers are responsible for setting
@@ -4816,6 +4941,16 @@ class CustomerPortalApp:
         # Math is exact: pool = 1M tickets * price; per-winner total = pool / winners;
         # monthly = per-winner total / months. Displayed values are rounded.
         games = [
+            ("TF_001", "THE SCRAPPER", .01, 40, 10000 / (40 * 2), 2, 10000 / 40, 10000),
+            ("TF_005", "NICKELBACK", .05, 25, 500.0, 4, 500 * 4, 50000),
+            ("TF_010", "THE DIME", .10, 100, 500.0, 2, 500 * 2, 100000),
+            ("TF_050", "THE KENNEDY", .50, 500, 500.0, 2, 500 * 2, 500000),
+            ("TF_100", "THE DOLLAR", 1.0, 500, 500.0, 4, 500 * 4, 1000000),
+            ("TF_200", "THE DECLARATION", 2.0, 5, 2000000 / (5 * 12), 12, 2000000 / 5, 2000000),
+            ("TF_20", "THE TWENTY", 20.0, 1000, 20000000 / (1000 * 6), 6, 20000000 / 1000, 20000000),
+            ("TF_1000", "THE HUNDRED", 100.0, 10000, 100000000 / (10000 * 3), 3, 100000000 / 10000, 100000000),
+            ("TF_100B", "THE BENJAMIN", 100.0, 5000, 100000000 / (5000 * 12), 12, 100000000 / 5000, 100000000),
+            ("TF_100G", "THE GRANT", 100.0, 1000, 100000000 / (1000 * 24), 24, 100000000 / 1000, 100000000),
             ("TF_025", "QUARTER RUSH", .25, 5, 250000 / (5 * 6), 6, 250000 / 5, 250000),
             ("TF_4", "BLUE DIAMOND", 4, 80, 4000000 / (80 * 6), 6, 4000000 / 80, 4000000),
             ("TF_10", "GREEN GIANT", 10, 25, 10000000 / (25 * 12), 12, 10000000 / 25, 10000000),
@@ -4828,7 +4963,7 @@ class CustomerPortalApp:
 
     def _reflow_trust_fund_cards(self, event=None):
         width = self.root.winfo_width()
-        columns = 3 if width >= 980 else 2 if width >= 650 else 1
+        columns = 4 if width >= 1200 else 3 if width >= 980 else 2 if width >= 650 else 1
         if self.tf_tiers and columns != self._tf_card_columns:
             self.root.after_idle(self._render_trust_fund_cards)
 
@@ -4836,12 +4971,12 @@ class CustomerPortalApp:
         for widget in self.tf_cards_frame.winfo_children():
             widget.destroy()
         width = self.root.winfo_width()
-        columns = 3 if width >= 980 else 2 if width >= 650 else 1
+        columns = 4 if width >= 1200 else 3 if width >= 980 else 2 if width >= 650 else 1
         self._tf_card_columns = columns
-        for column in range(3):
+        for column in range(max(columns, 4)):
             self.tf_cards_frame.columnconfigure(column, weight=1 if column < columns else 0, uniform="tf-machine")
-        colors = ["#b8ff44", "#00ccff", "#00ff66"]
-        reel_counts = [3, 3, 4]
+        colors = ["#b8ff44", "#00ccff", "#00ff66", "#ff9900", "#ff44aa", "#aaa0f5", "#f5f042", "#44f5d0", "#f54444", "#f5a623", "#9d44f5", "#44f5f5", "#f5449d"]
+        reel_counts = [3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
         symbols = ["7", "DIAMOND", "STAR", "BELL", "CHERRY", "YETI"]
         self._tf_machine_reels = {}
         for index, tier in enumerate(self.tf_tiers):
@@ -4856,9 +4991,9 @@ class CustomerPortalApp:
             tk.Label(sign, text=f"${tier['price']:,.2f} ENTRY", bg="#100008", fg=accent,
                      font=("Arial", 20, "bold")).pack()
             pool = tier.get("pool", tier["price"] * 1000000)
-            tk.Label(sign, text=f"PRIZE POOL: ${pool:,.0f}  •  {reel_counts[index]} REELS",
+            tk.Label(sign, text=f"PRIZE POOL: ${pool:,.0f}  \u2022  {reel_counts[index]} REELS",
                      bg="#100008", fg="#aaa0a5", font=("Consolas", 7)).pack(pady=(0, 5))
-            bulb_text = "  ".join("●" for _ in range(12))
+            bulb_text = "  ".join("\u25cf" for _ in range(12))
             tk.Label(machine, text=bulb_text, bg="#060b07", fg=accent,
                      font=("Arial", 8, "bold")).pack(fill="x")
             reel_box = tk.Frame(machine, bg="#000000", highlightbackground=accent, highlightthickness=2)
@@ -4874,7 +5009,7 @@ class CustomerPortalApp:
                                 font=("Arial", 8, "bold"), relief="sunken", bd=3)
                 reel.pack(side="left", fill="x", expand=True, padx=2)
             self._tf_machine_reels[tier["code"]] = reel_vars
-            tk.Button(machine, text=f"PREVIEW {reel_counts[index]} DISPLAY REELS — FREE VISUAL ONLY",
+            tk.Button(machine, text=f"PREVIEW {reel_counts[index]} DISPLAY REELS \u2014 FREE VISUAL ONLY",
                       command=lambda code=tier["code"]: self._spin_trust_fund_machine(code),
                       bg=accent, fg="#100006", activebackground="#ffffff", relief="raised",
                       font=("Segoe UI", 8, "bold")).pack(fill="x", padx=12, pady=(2, 6))
@@ -4898,7 +5033,7 @@ class CustomerPortalApp:
             pct = float(tier.get("percent_sold", 0))
             progress = ttk.Progressbar(machine, maximum=100, value=pct)
             progress.pack(fill="x", padx=12, pady=(5, 2))
-            tk.Label(machine, text=f"{pct:.4f}% FILLED • {tier.get('tickets_remaining', 1000000):,} REMAINING",
+            tk.Label(machine, text=f"{pct:.4f}% FILLED \u2022 {tier.get('tickets_remaining', 1000000):,} REMAINING",
                      bg="#060b07", fg="#b8b8b8", font=("Consolas", 7)).pack()
             tk.Button(machine, text="DONATE TO THIS FUND",
                       command=lambda code=tier["code"]: self._open_trust_fund_purchase_dialog(code),
@@ -5391,6 +5526,14 @@ class CustomerPortalApp:
                 ("Basic income funding", "This is a basic income funding program. Your purchase contributes to a community pool that is distributed as basic income to selected recipients. The program operates at no profit — the entire pool is distributed to winners."),
                 ("Pool distribution at no profit", "Every dollar from ticket purchases goes into the pool. The pool is divided among the selected winners as monthly basic income payments. The business takes no profit from trust fund purchases."),
             ],
+            "Unclaimed Payouts": [
+                ("Unclaimed Payouts tab", "Shows all trust fund winners who have NOT yet claimed their payouts. These persons were selected in a drawing but have not submitted their receipt number, match key, and direct deposit info — so their payouts are unpaid and on hold."),
+                ("Unclaimed", "The winner has not yet claimed their payout. They must use 'Claim Your Payout' with their receipt number and match key to start receiving payments."),
+                ("Claimed", "The winner has submitted their direct deposit info. Payouts will be processed on the monthly schedule."),
+                ("Total unpaid", "The sum of all unclaimed payout amounts (monthly payout × payout months for each unclaimed winner). This is money waiting to be claimed."),
+                ("Search", "Filter the unclaimed list by fund code, ticket number, masked email, or drawing number to find yourself."),
+                ("Claim Your Payout", "Opens the claim dialog where you enter your receipt number, match key, and direct deposit information. Only after claiming can your payouts be processed."),
+            ],
             "Payment / Deposit Information": [
                 ("Bank", "The business's bank account where your payment goes. Set by the business in their Settings."),
                 ("Pay link", "A secure payment link (Stripe) — this only sends a payment to the business. It carries no bank credentials and can't be used to withdraw."),
@@ -5705,6 +5848,7 @@ class CustomerPortalApp:
             # Payment config from A.py — auto-update B.py settings
             self._apply_payment_config(pay_config)
             self.refresh_trust_fund()
+            self.refresh_unclaimed_payouts()
 
         self._run_bg(work, done)
 
@@ -5833,7 +5977,11 @@ def main():
     p.add_argument('--server', default=os.environ.get('NFAB_SERVER_URL',
                    'http://127.0.0.1:8420'),
                    help='Base URL of the A.py company server to connect to.')
-    run_customer_app(p.parse_args())
+    try:
+        run_customer_app(p.parse_args())
+    except KeyboardInterrupt:
+        # Ctrl+C from the terminal — exit cleanly without a traceback.
+        pass
 
 
 if __name__ == "__main__":

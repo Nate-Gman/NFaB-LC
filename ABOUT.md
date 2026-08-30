@@ -126,30 +126,50 @@ If you need to correct a recipient's shipping address before a future send ships
 
 The trust fund is an optional, separate feature from the plan catalog. It is a **basic income funding program**: you purchase numbered tickets, a drawing fires when a tier reaches one million tickets, and selected recipients receive **scheduled monthly payouts** over a fixed term — not a lump sum. The entire pool is distributed to winners. The business takes no profit from trust fund purchases.
 
-### The three tiers
+### The thirteen tiers
 
 | Name | Ticket price | Winners per drawing | Monthly payout | Payout months | Total per winner | Prize pool |
 |---|---:|---:|---:|---:|---:|---:|
+| **THE SCRAPPER** | $0.01 | 40 | $125.00 | 2 | $250 | $10,000 |
+| **NICKELBACK** | $0.05 | 25 | $500.00 | 4 | $2,000 | $50,000 |
+| **THE DIME** | $0.10 | 100 | $500.00 | 2 | $1,000 | $100,000 |
+| **THE KENNEDY** | $0.50 | 500 | $500.00 | 2 | $1,000 | $500,000 |
+| **THE DOLLAR** | $1.00 | 500 | $500.00 | 4 | $2,000 | $1,000,000 |
+| **THE DECLARATION** | $2.00 | 5 | $33,333.33 | 12 | $400,000 | $2,000,000 |
 | **QUARTER RUSH** | $0.25 | 5 | $8,333.33 | 6 | $50,000 | $250,000 |
 | **BLUE DIAMOND** | $4.00 | 80 | $8,333.33 | 6 | $50,000 | $4,000,000 |
 | **GREEN GIANT** | $10.00 | 25 | $33,333.33 | 12 | $400,000 | $10,000,000 |
+| **THE TWENTY** | $20.00 | 1,000 | $3,333.33 | 6 | $20,000 | $20,000,000 |
+| **THE HUNDRED** | $100.00 | 10,000 | $3,333.33 | 3 | $10,000 | $100,000,000 |
+| **THE BENJAMIN** | $100.00 | 5,000 | $1,666.67 | 12 | $20,000 | $100,000,000 |
+| **THE GRANT** | $100.00 | 1,000 | $4,166.67 | 24 | $100,000 | $100,000,000 |
 
 ### How it works
 
-1. **Pick a tier** and buy 1–10 tickets per transaction.
-2. Each ticket gets a **signed number** — the business signs it, and your app can verify the signature but cannot forge it.
-3. **A drawing fires the moment a tier reaches one million tickets.** There is no waiting for a calendar date.
-4. **Winners are selected** from the one million tickets in that tier's drawing using cryptographically secure random selection.
-5. **Winners receive monthly payouts** for the term shown (6 or 12 months), not a lump sum.
-6. **Save your receipt** — every purchase generates a unique **receipt number** and **match key**. You MUST keep these to claim any payout. A.py does not store receipts indefinitely for claiming purposes. If you lose them, your payout cannot be claimed.
+1. **Pick a tier** from the funding cards on the Trust Fund floor. Each card shows the fund name, entry price, prize pool, reel count, exact odds, payout details, and a live progress bar showing how many tickets have been sold toward the 1,000,000 cap.
+2. **Buy 1–10 tickets** per transaction using the card's "Donate to this fund" button or the purchase controls below the cards.
+3. Each ticket gets a **signed number** — the business signs it, and your app can verify the signature but cannot forge it.
+4. **A drawing fires the moment a tier reaches one million tickets.** There is no waiting for a calendar date.
+5. **Winners are selected** from the one million tickets in that tier's drawing using cryptographically secure random selection.
+6. **Winners receive monthly payouts** for the term shown (2 to 24 months depending on the tier), not a lump sum.
+7. **Save your receipt** — every purchase generates a unique **receipt number** and **match key**. You MUST keep these to claim any payout. A.py does not store receipts indefinitely for claiming purposes. If you lose them, your payout cannot be claimed.
 
 ### Claiming a payout
 
 If your ticket was selected:
-1. Open B.py, go to the **My Trust Fund Chance** tab.
-2. Click **View Trust Fund Payees** to search for your name in the list of drawn recipients (emails are masked for privacy).
+1. Open B.py, go to the **My Trust Fund Chance** tab or the **Unclaimed Payouts** tab.
+2. Click **View Trust Fund Payees** to search for your name in the list of drawn recipients (emails are masked for privacy). You can also check the **Unclaimed Payouts** tab to see only those winners who have not yet claimed.
 3. Click **Claim Your Payout** and enter your receipt number, match key, and direct deposit information (bank name, routing number, account last 4, account holder name).
 4. A.py verifies your identity using the receipt number and match key, then stores your deposit info for payout delivery.
+
+### Unclaimed payouts
+
+Not everyone who is selected claims their payout right away. The **Unclaimed Payouts** tab shows all winners who have not yet submitted their receipt number, match key, and direct deposit info. Their payouts are **on hold** — they will not be processed until the winner claims them.
+
+- **Search** the list by fund code, ticket number, masked email, or drawing number to find yourself.
+- The **stats bar** shows how many payouts are unclaimed and the total unpaid amount.
+- If you see yourself on this list, click **Claim Your Payout** to submit your direct deposit info and start receiving your monthly payments.
+- **If you lost your receipt**, contact support immediately. Without your receipt number and match key, your payout cannot be claimed or paid.
 
 ### The odds are exact
 
@@ -196,6 +216,7 @@ B.py organizes everything into tabs across the top of the window:
 | **Gift Tracking** | Live shipping status for each gift, pulled from the vendor. Shows carrier, estimated delivery, and tracking number. |
 | **Receipt Status** | Look up any receipt by its number — no sign-in needed. See live schedule and order status. View your locally-saved receipts and verify them against the server. |
 | **My Trust Fund Chance** | Buy trust fund tickets, view live ticket counts, see drawn payees, and claim your payout with your receipt number and match key. |
+| **Unclaimed Payouts** | See all trust fund winners who have NOT yet claimed their payouts. Search by ticket number, tier, or masked email. Shows total unpaid amount. Claim directly from this tab. |
 | **Support** | Contact info and common issues. |
 | **Privacy & Consent** | Manage your data consent, export your data in JSON, or request deletion of your personal data. |
 | **Info / Definitions** | A complete dictionary of every term and value used across the app. Find any term here. |

@@ -19,7 +19,7 @@ A.py runs on `http://127.0.0.1:8420` by default and opens a Cloudflare tunnel fo
 | Program | Role |
 |---------|------|
 | **A.py** | Business server — database, payments, scheduling, fulfillment, banking, admin dashboard, trust fund drawings & payouts |
-| **B.py** | Customer portal — scheduling, payment, receipts, tracking, trust fund purchases, payee lookup, payout claims |
+| **B.py** | Customer portal — scheduling, payment, receipts, tracking, trust fund purchases, payee lookup, payout claims, unclaimed payout tracking |
 
 ## What B.py Offers Customers
 
@@ -60,13 +60,21 @@ B.py is the customer-facing app. It runs on any machine — same network as A.py
 
 #### My Trust Fund Chance
 - **Basic income funding**: A community pool funded by ticket purchases. The entire pool is distributed to selected winners as monthly basic income payments. The business takes no profit.
-- **Three tiers**: Quarter Rush ($0.25/ticket), Blue Diamond ($4/ticket), Green Giant ($10/ticket). Each tier has a 1,000,000 ticket cap per drawing. When the cap is reached, a drawing fires automatically and winners are selected using cryptographically secure random selection.
+- **Thirteen tiers**: The Scrapper ($0.01/ticket), NickelBack ($0.05/ticket), The Dime ($0.10/ticket), The Kennedy ($0.50/ticket), The Dollar ($1/ticket), The Declaration ($2/ticket), Quarter Rush ($0.25/ticket), Blue Diamond ($4/ticket), Green Giant ($10/ticket), The Twenty ($20/ticket), The Hundred ($100/ticket), The Benjamin ($100/ticket), The Grant ($100/ticket). Each tier has a 1,000,000 ticket cap per drawing. When the cap is reached, a drawing fires automatically and winners are selected using cryptographically secure random selection.
+- **Funding cards**: Each tier is displayed as a slot-machine-style card with the fund name, entry price, prize pool, reel count, live ticket counts, exact odds, payout details, a progress bar, and a "Donate to this fund" button. Cards arrange responsively in 4/3/2/1 columns depending on window width.
 - **Live ticket counts**: The marquee and funding cards show current tickets sold toward the 1,000,000 cap, pulled live from A.py.
 - **Donate to this fund**: Each funding card has its own purchase button with a quantity picker and exact chance/payout math.
 - **Receipt number & match key**: Every purchase generates a unique receipt number and cryptographic match key. You MUST save these — they are required to claim any payout.
 - **View Trust Fund Payees**: A searchable list of all persons selected to receive payouts. Emails are masked for privacy. Use it to check if you were selected.
 - **Claim Your Payout**: Enter your receipt number, match key, and direct deposit info (bank name, routing number, account last 4, holder name). A.py verifies your identity and stores your deposit info for payout delivery.
 - **Save your receipt**: Receipts are auto-downloaded at purchase. If you lose your receipt number and match key, you cannot claim your payout — A.py does not store receipts indefinitely.
+
+#### Unclaimed Payouts
+- **Unclaimed payout tracking**: Shows all trust fund winners who have NOT yet claimed their payouts. These persons were selected in a drawing but have not submitted their receipt number, match key, and direct deposit info — so their payouts are unpaid and on hold.
+- **Search**: Filter the unclaimed list by fund code, ticket number, masked email, or drawing number to find yourself.
+- **Stats bar**: Shows the count of unclaimed payouts and the total unpaid amount waiting to be claimed.
+- **Claim Your Payout**: Direct link to the claim dialog where winners enter their receipt number, match key, and direct deposit info.
+- **Important notice**: Unclaimed payouts are NOT paid. Payouts cannot be processed until the winner claims them using their receipt number and match key.
 
 #### Support
 - **Support contact**: How to reach the business. Include your order ID or receipt reference for faster help.
@@ -116,9 +124,19 @@ All plans schedule ALL sends at purchase time. Prices are live from A.py.
 
 | Name | Ticket price | Winners per drawing | Monthly payout | Payout months | Total per winner | Prize pool |
 |---|---:|---:|---:|---:|---:|---:|
+| **THE SCRAPPER** | $0.01 | 40 | $125.00 | 2 | $250 | $10,000 |
+| **NICKELBACK** | $0.05 | 25 | $500.00 | 4 | $2,000 | $50,000 |
+| **THE DIME** | $0.10 | 100 | $500.00 | 2 | $1,000 | $100,000 |
+| **THE KENNEDY** | $0.50 | 500 | $500.00 | 2 | $1,000 | $500,000 |
+| **THE DOLLAR** | $1.00 | 500 | $500.00 | 4 | $2,000 | $1,000,000 |
+| **THE DECLARATION** | $2.00 | 5 | $33,333.33 | 12 | $400,000 | $2,000,000 |
 | **QUARTER RUSH** | $0.25 | 5 | $8,333.33 | 6 | $50,000 | $250,000 |
 | **BLUE DIAMOND** | $4.00 | 80 | $8,333.33 | 6 | $50,000 | $4,000,000 |
 | **GREEN GIANT** | $10.00 | 25 | $33,333.33 | 12 | $400,000 | $10,000,000 |
+| **THE TWENTY** | $20.00 | 1,000 | $3,333.33 | 6 | $20,000 | $20,000,000 |
+| **THE HUNDRED** | $100.00 | 10,000 | $3,333.33 | 3 | $10,000 | $100,000,000 |
+| **THE BENJAMIN** | $100.00 | 5,000 | $1,666.67 | 12 | $20,000 | $100,000,000 |
+| **THE GRANT** | $100.00 | 1,000 | $4,166.67 | 24 | $100,000 | $100,000,000 |
 
 Each tier runs one ongoing drawing. When 1,000,000 tickets are sold, the drawing fires automatically and a new drawing starts. Winners receive monthly payouts over the term shown — not a lump sum. This is basic income funding: pool distribution at no profit.
 
